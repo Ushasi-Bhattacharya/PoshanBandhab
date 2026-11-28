@@ -49,14 +49,14 @@ Product labels, packaged-food composition, hidden ingredients and cross-contamin
 The official pricing FAQ was retrieved during development and confirms one-hour maximum user-requested caching, point-based quotas, quota headers, and exhausted free-plan HTTP 402 behaviour. Account-specific endpoint entitlements, commercial licensing and paid overage settings still require checking the user's dashboard and current terms.
 
 ## Verification and remaining live checks
-Completed: source inspection, credential-boundary pattern searches, RLS creation/inspection, server/client contract review, and regression test creation. No browser automation or command-execution tool was available. Edge Function log requests did not return deployed functions before session activation, and the Live Preview network log contained no requests. Do not interpret this milestone as a completed live API or end-to-end acceptance test.
+Completed: source inspection, credential-boundary pattern searches, RLS creation/inspection, server/client contract review, and regression test creation. No browser automation or command-execution tool was available. Live network requests and deployed Edge Function logs were not verified in this session. Do not interpret this milestone as a completed live API or end-to-end acceptance test.
 
 Tests supplied:
 - `supabase/functions/_shared/dietary_test.ts`: completeness, allergen aliases, unknown compounds, instructions, exclusions, substitutions, dietary contradictions and expiry.
 - `supabase/functions/_shared/normalize_test.ts`: original retrieval timestamps, ingredient quantity completeness, explicit unknown units, and nutrition provenance.
-- `src/lib/groceryService.test.ts`: duplicate aggregation, inventory subtraction, compatible unit conversion, exclusion filtering and single-slot replacement.
+- `src/lib/groceryService.checks.ts`: dependency-free, explicitly invoked checks for duplicate aggregation, inventory subtraction, compatible unit conversion, exclusion filtering and single-slot replacement. It exports `runGroceryRegressionChecks()` and restores the recipe repository after checking.
 
-Run these with the relevant Deno/Vitest development tooling; they have not been executed in this editor session. Do not run tests against live user records.
+Run the Edge Function tests with Deno development tooling. Invoke `runGroceryRegressionChecks()` explicitly in a development harness to obtain named pass/fail results; no external test runner is required. These checks have not been executed in this editor session. Do not run them against live user records.
 
 ### Live acceptance checklist
 1. Register with email, receive a four-digit code, verify/set a password, sign out and sign back in; confirm a refresh restores the session.
