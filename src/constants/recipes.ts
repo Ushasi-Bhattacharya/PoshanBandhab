@@ -1,4 +1,5 @@
 import type { Recipe, Ingredient } from '@/types/nutrition';
+import { cachedRecipe } from '@/lib/recipeRepository';
 const ing = (name: string, amount: number, unit: string, category = 'Produce', allergens: string[] = []): Ingredient => ({ name, amount, unit, category, allergens });
 const photo = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=800&q=85`;
 export const RECIPES: Recipe[] = [
@@ -11,4 +12,4 @@ export const RECIPES: Recipe[] = [
 ];
 export const ALLERGENS = ['Milk','Egg','Peanut','Tree nut','Soy','Wheat','Gluten','Fish','Shellfish','Sesame','Mustard','Celery','Lupin','Sulphites'];
 export const MEAL_SLOTS = ['Breakfast','Lunch','Snack','Dinner'];
-export const getRecipe = (id: string) => RECIPES.find(r => r.id === id);
+export const getRecipe = (id: string) => cachedRecipe(id);

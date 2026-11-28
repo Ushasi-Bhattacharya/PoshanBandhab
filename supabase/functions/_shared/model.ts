@@ -1,0 +1,8 @@
+export interface Ingredient { name: string; amount: number; unit: string; category: string; allergens: string[]; providerId?: number; original?: string; }
+export interface Nutrient { name: string; amount: number; unit: string; }
+export interface Recipe { id: string; title: string; description: string; image: string; minutes: number; servings: number; cuisine: string; meal: string; diets: string[]; ingredients: Ingredient[]; instructions: string[]; complete: boolean; source: 'demo' | 'spoonacular' | 'ai-adapted' | 'ai-generated'; sourceUrl?: string; sourceName?: string; originalId?: string; preparationMinutes?: number; cookingMinutes?: number; fetchedAt?: number; nutrition?: { provenance: 'provider' | 'recalculated' | 'ingredient-estimate'; nutrients: Nutrient[]; message: string }; nutritionMessage?: string; tips?: string[]; substitutions?: { ingredient: string; replacement: string; note: string }[]; }
+export interface Profile { name: string; diet: string; allergies: string[]; dislikes: string; servings: number; minutes: number; cuisine: string; budget?: string; experience?: string; }
+export interface PlanMeal { id: string; day: string; slot: string; recipeId: string; servings: number; }
+export interface InventoryItem { id: string; name: string; amount: number; unit: string; category: string; }
+export interface JournalEntry { id: string; date: string; mood: string; note: string; sleep: number; activity: number; }
+export interface AppState { profile: Profile; mood: string; water: Record<string, number>; saved: string[]; inventory: InventoryItem[]; plan: PlanMeal[]; journal: JournalEntry[]; checked: string[]; }

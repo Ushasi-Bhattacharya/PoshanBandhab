@@ -1,5 +1,13 @@
-// Initial workspace: live provider is intentionally not configured.
-// Never add a Spoonacular key to client code or VITE_ environment variables.
-export const PROVIDER_STATUS = { connected: false, message: 'Spoonacular is not configured. These are demonstration recipes, not live API results.' };
-export const SPOONACULAR_ENDPOINTS = { search: '/recipes/complexSearch', ingredients: '/recipes/findByIngredients', information: '/recipes/{id}/information', substitutions: '/food/ingredients/substitutes', nutrition: '/recipes/{id}/nutritionWidget.json', analysis: '/recipes/analyze' };
-export const PROVIDER_CACHE_MAX_AGE_MS = 60 * 60 * 1000;
+import { invoke } from '@/lib/api';
+import type { Recipe } from '@/types/nutrition';
+import type { SearchFilters } from '@/lib/recipeSearchService';
+export interface Quota {used:number|null;remaining:number|null;request:number|null;observedAt:string|null;}
+export interface SearchResponse {recipes:Recipe[];blocked:number;total:number;nextOffset:number|null;quota:Quota;ingredientMatches:{id:string;used:string[];missing:string[]}[];}
+export interface ProviderStatus {configured:boolean;quota:Quota;cacheMinutes:number;subscription:string;}
+export const PROVIDER_CACHE_MAX_AGE_MS=55*60*1000;
+export const spoonacularService={
+ search:(filters:SearchFilters,offset=0)=>invoke<SearchResponse>('spoonacular',{action:'search',filters:{...filters,offset}}),
+ information:(id:string)=>invoke<{recipe:Recipe;quota:Quota}>('spoonacular',{action:'information',id}),
+ validate:(id:string)=>invoke<{recipe:Recipe}>('spoonacular',{action:'validate',id}),
+ status:()=>invoke<ProviderStatus>('spoonacular',{action:'status'})
+};

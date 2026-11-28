@@ -1,3 +1,4 @@
-import { Info, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-export default function ConfigurationNotice() { return <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-accent/50 px-4 py-2.5 text-xs"><span className="flex items-center gap-2"><Info size={15} className="shrink-0"/><span><strong>Demo workspace.</strong> Live Spoonacular and AI are not connected. All recipes are labelled examples.</span></span><Link to="/connections" className="flex min-h-8 items-center gap-1 font-semibold text-primary">Connection details <ArrowUpRight size={14}/></Link></div>; }
+import { ShieldCheck } from 'lucide-react';
+import { useApp } from '@/stores/AppStore';
+export default function ConfigurationNotice(){const {syncStatus}=useApp();return <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-secondary p-4 text-sm"><span className="flex items-center gap-2"><ShieldCheck size={18}/>Server-side recipe intelligence · Private workspace {syncStatus.toLowerCase()}</span><Link to="/connections" className="flex min-h-11 items-center font-semibold text-primary">Provider and quota details</Link></div>;}

@@ -1,0 +1,4 @@
+import type { Recipe } from '@/types/nutrition';
+import { getNutritionStatus } from '@/lib/nutritionService';
+interface Props {recipe:Recipe;servings?:number;}
+export default function NutritionPanel({recipe}:Props){const nutrition=getNutritionStatus(recipe);return <section className="panel mt-5 p-5"><h2 className="section-title">Nutrition transparency</h2><span className="chip mt-3">{nutrition.provenance} · Per serving</span><p className="mt-3 text-base leading-relaxed text-muted-foreground">{nutrition.message}</p>{recipe.nutrition&&<dl className="mt-4 grid grid-cols-2 gap-3">{recipe.nutrition.nutrients.map(n=><div className="rounded-lg bg-background p-3" key={n.name}><dt className="text-sm text-muted-foreground">{n.name}</dt><dd className="mt-1 text-lg font-semibold text-primary">{Number(n.amount.toFixed(2))} {n.unit}</dd></div>)}</dl>}</section>;}

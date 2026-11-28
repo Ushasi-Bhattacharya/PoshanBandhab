@@ -1,0 +1,4 @@
+import { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+interface ProviderRecord { recipe?:{source?:string;fetchedAt?:number};recipes?:{source?:string;fetchedAt?:number}[]; }
+export function useProviderCacheExpiry(){const cache=useQueryClient();useEffect(()=>{const timer=setInterval(()=>{for(const query of cache.getQueryCache().getAll()){const data=query.state.data as ProviderRecord|undefined;if(!data)continue;const recipes=[...(data.recipes||[]),...(data.recipe?[data.recipe]:[])];const expired=recipes.some(r=>r.source==='spoonacular'&&(!r.fetchedAt||Date.now()-r.fetchedAt>=55*60000));if(expired){if(query.getObserversCount())void cache.resetQueries({queryKey:query.queryKey,exact:true});else cache.removeQueries({queryKey:query.queryKey,exact:true});}}},15000);return()=>clearInterval(timer);},[cache]);}
