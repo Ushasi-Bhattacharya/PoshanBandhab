@@ -1,0 +1,24 @@
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Toaster } from '@/components/ui/sonner';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { AppProvider } from '@/stores/AppStore';
+import Layout from '@/components/layout/Layout';
+import ErrorBoundary from '@/components/features/ErrorBoundary';
+import Index from '@/pages/Index';
+import NotFound from '@/pages/NotFound';
+const RecipeStudio=lazy(()=>import('@/pages/RecipeStudio'));
+const RecipeDetail=lazy(()=>import('@/pages/RecipeDetail'));
+const MealPlanner=lazy(()=>import('@/pages/MealPlanner'));
+const GroceryPlanner=lazy(()=>import('@/pages/GroceryPlanner'));
+const KitchenInventory=lazy(()=>import('@/pages/KitchenInventory'));
+const SavedRecipes=lazy(()=>import('@/pages/SavedRecipes'));
+const Profile=lazy(()=>import('@/pages/Profile'));
+const WellnessJournal=lazy(()=>import('@/pages/WellnessJournal'));
+const NutritionInsights=lazy(()=>import('@/pages/NutritionInsights'));
+const PlatingStudio=lazy(()=>import('@/pages/PlatingStudio'));
+const NutriBuddy=lazy(()=>import('@/pages/NutriBuddy'));
+const Connections=lazy(()=>import('@/pages/Connections'));
+const queryClient=new QueryClient({defaultOptions:{queries:{retry:1,refetchOnWindowFocus:false}}});
+export default function App() { return <ErrorBoundary><QueryClientProvider client={queryClient}><TooltipProvider><Toaster richColors position="bottom-right"/><AppProvider><BrowserRouter><Suspense fallback={<div role="status" className="min-h-screen bg-background p-12 text-primary">Preparing your workspace…</div>}><Routes><Route element={<Layout/>}><Route path="/" element={<Index/>}/><Route path="/recipes" element={<RecipeStudio/>}/><Route path="/recipes/:id" element={<RecipeDetail/>}/><Route path="/planner" element={<MealPlanner/>}/><Route path="/groceries" element={<GroceryPlanner/>}/><Route path="/inventory" element={<KitchenInventory/>}/><Route path="/saved" element={<SavedRecipes/>}/><Route path="/profile" element={<Profile/>}/><Route path="/journal" element={<WellnessJournal/>}/><Route path="/nutrition" element={<NutritionInsights/>}/><Route path="/plating" element={<PlatingStudio/>}/><Route path="/buddy" element={<NutriBuddy/>}/><Route path="/connections" element={<Connections/>}/><Route path="*" element={<NotFound/>}/></Route></Routes></Suspense></BrowserRouter></AppProvider></TooltipProvider></QueryClientProvider></ErrorBoundary>; }

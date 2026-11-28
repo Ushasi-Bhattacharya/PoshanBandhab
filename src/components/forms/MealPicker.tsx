@@ -1,0 +1,18 @@
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { useApp } from '@/stores/AppStore';
+import { RECIPES, MEAL_SLOTS } from '@/constants/recipes';
+import { validateRecipe } from '@/lib/allergyValidationService';
+import { upsertMeal } from '@/lib/mealPlanningService';
+import { toast } from 'sonner';
+const schema=z.object({recipeId:z.string().min(1,'Choose a recipe.'),day:z.string().regex(/^\d{4}-\d{2}-\d{2}$/,'Choose a date.'),slot:z.string(),servings:z.coerce.number().int().min(1).max(12)});
+interface Values {recipeId:string;day:string;slot:string;servings:number;}
+interface Props {onClose:()=>void;recipeId?:string;day?:string;slot?:string;replacingId?:string;}
+export default function MealPicker({onClose,recipeId,day,slot,replacingId}:Props) {
+ const {state,update,today}=useApp();const allowed=RECIPES.filter(r=>validateRecipe(r,state.profile).allowed);
+ const {register,handleSubmit,formState:{errors}}=useForm<Values>({resolver:zodResolver(schema),defaultValues:{recipeId:recipeId||allowed[0]?.id||'',day:day||today,slot:slot||'Lunch',servings:state.profile.servings}});
+ const submit=(values:Values)=>{const result=upsertMeal(state,{...values,id:replacingId||crypto.randomUUID()},replacingId);if(result.error){toast.error(result.error);return;}update({plan:result.plan,checked:[]});toast.success(replacingId?'Meal replaced. Other meals are unchanged.':'Meal added. Grocery requirements updated.');onClose();};
+ return <Dialog open onOpenChange={open=>!open&&onClose()}><DialogContent className="rounded-2xl"><DialogHeader><DialogTitle>{replacingId?'Replace this meal':'Make room for something delicious'}</DialogTitle><DialogDescription>Only recipes passing your current dietary exclusions are available. One meal is saved per slot.</DialogDescription></DialogHeader><form onSubmit={handleSubmit(submit)} className="space-y-4"><div><label className="mb-2 block text-sm font-medium" htmlFor="pick-recipe">Recipe</label><select id="pick-recipe" className="field" {...register('recipeId')}><option value="">Choose a recipe</option>{allowed.map(r=><option key={r.id} value={r.id}>{r.title} (demo)</option>)}</select>{errors.recipeId&&<p role="alert" className="mt-1 text-sm text-destructive">! {errors.recipeId.message}</p>}</div><div className="grid grid-cols-2 gap-4"><div><label htmlFor="pick-day" className="mb-2 block text-sm font-medium">Date</label><input id="pick-day" type="date" className="field" {...register('day')}/>{errors.day&&<p role="alert" className="text-sm text-destructive">! {errors.day.message}</p>}</div><div><label htmlFor="pick-slot" className="mb-2 block text-sm font-medium">Meal</label><select id="pick-slot" className="field" {...register('slot')}>{MEAL_SLOTS.map(s=><option key={s}>{s}</option>)}</select></div></div><div><label htmlFor="pick-servings" className="mb-2 block text-sm font-medium">Servings (1–12)</label><input id="pick-servings" type="number" min="1" max="12" className="field" {...register('servings')}/>{errors.servings&&<p role="alert" className="text-sm text-destructive">! {errors.servings.message}</p>}</div><p className="text-xs leading-relaxed text-muted-foreground">Ingredients are revalidated before saving. Product labels and cross-contamination must still be checked.</p><button className="btn-primary w-full" type="submit" disabled={!allowed.length}>{replacingId?'Replace meal':'Add to meal plan'}</button></form></DialogContent></Dialog>;
+}

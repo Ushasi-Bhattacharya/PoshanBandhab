@@ -1,0 +1,23 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@layer base {
+ :root { --background: 45 25% 97%; --foreground: 153 20% 16%; --primary: 151 34% 27%; --primary-foreground: 0 0% 100%; --secondary: 135 22% 92%; --muted: 45 16% 94%; --muted-foreground: 150 8% 40%; --accent: 37 63% 89%; --card: 0 0% 100%; --border: 45 14% 88%; --destructive: 0 65% 40%; --radius: 0.75rem; }
+ * { @apply border-border; }
+ body { @apply bg-background text-foreground font-sans text-base antialiased; }
+ h1,h2,h3 { @apply font-display; }
+ button,a,input,select,textarea { @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2; }
+ button { @apply disabled:opacity-40 disabled:cursor-not-allowed; }
+}
+@layer components {
+ .panel { @apply bg-card border border-border rounded-2xl; }
+ .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0; }
+ .btn-primary { @apply btn bg-primary text-primary-foreground hover:opacity-90; }
+ .btn-secondary { @apply btn border border-border bg-card hover:bg-secondary; }
+ .field { @apply w-full min-h-11 rounded-lg border bg-card px-3 py-2 text-base; }
+ .eyebrow { @apply text-xs uppercase tracking-[0.15em] font-bold text-muted-foreground; }
+ .section-title { @apply text-lg font-bold tracking-tight; }
+ .chip { @apply inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-1 text-xs font-medium text-primary; }
+ .icon-btn { @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-xl hover:bg-secondary; }
+}
