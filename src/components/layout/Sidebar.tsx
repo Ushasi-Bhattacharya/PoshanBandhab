@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, ChefHat, CalendarDays, ShoppingBasket, Refrigerator, Heart, BookHeart,HeartPulse, Leaf, Settings2, Sprout, MessageCircle, Utensils, ArrowUpRight } from 'lucide-react';
+import { LayoutDashboard, ChefHat, CalendarDays, ShoppingBasket, Refrigerator, Heart, Star BookHeart,HeartPulse, Leaf, Settings2, Sprout, MessageCircle, Utensils, ArrowUpRight } from 'lucide-react';
 import { useApp } from '@/stores/AppStore';
-const links = [{to:'/',label:'Overview',icon:LayoutDashboard},{to:'/recipes',label:'Recipe Studio',icon:ChefHat},{to:'/planner',label:'Meal Planner',icon:CalendarDays},{to:'/groceries',label:'Grocery Planner',icon:ShoppingBasket},{to:'/inventory',label:'My Kitchen',icon:Refrigerator},{to:'/saved',label:'Saved Recipes',icon:Heart}];
+const links = [{to:'/',label:'Overview',icon:LayoutDashboard},{to:'/recipes',label:'Recipe Studio',icon:ChefHat},{to:'/planner',label:'Meal Planner',icon:CalendarDays},{to:'/groceries',label:'Grocery Planner',icon:ShoppingBasket},{to:'/inventory',label:'My Kitchen',icon:Refrigerator},{to:'/saved',label:'Saved Recipes',icon:Star}, {to:'/vitals', label:'My Vitals', icon:HeartPulse}];
 export default function Sidebar() {
  const {state} = useApp();
  return <aside className="fixed inset-y-0 left-0 z-30 hidden w-[232px] flex-col border-r bg-card p-5 lg:flex">
