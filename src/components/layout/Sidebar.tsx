@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, ChefHat, CalendarDays, ShoppingBasket, Refrigerator, Heart, BookHeart, Leaf, Settings2, Sprout, MessageCircle, Utensils, ArrowUpRight } from 'lucide-react';
+import { LayoutDashboard, ChefHat, CalendarDays, ShoppingBasket, Refrigerator, Heart, BookHeart,HeartPulse, Leaf, Settings2, Sprout, MessageCircle, Utensils, ArrowUpRight } from 'lucide-react';
 import { useApp } from '@/stores/AppStore';
 const links = [{to:'/',label:'Overview',icon:LayoutDashboard},{to:'/recipes',label:'Recipe Studio',icon:ChefHat},{to:'/planner',label:'Meal Planner',icon:CalendarDays},{to:'/groceries',label:'Grocery Planner',icon:ShoppingBasket},{to:'/inventory',label:'My Kitchen',icon:Refrigerator},{to:'/saved',label:'Saved Recipes',icon:Heart}];
 export default function Sidebar() {
