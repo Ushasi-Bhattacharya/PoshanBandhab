@@ -34,7 +34,11 @@ const latestFor = (items: Reading[], type: VitalType) => items.filter(r => r.typ
 const fmt = (r: Reading) => DEFINITIONS[r.type].dual ? `${r.v1}/${r.v2 ?? '—'}` : String(r.v1);
 
 export default function Vitals() {
-  const [readings, setReadings] = useState<Reading[]>(readStored);
+  const [readings, setReadings] = useState<Reading[]>(() => {
+  if (typeof window === 'undefined') return [];
+  return readStored(); //No Supabase sync. store locally.
+});
+  //const [readings, setReadings] = useState<Reading[]>(readStored);
   const [selected, setSelected] = useState<VitalType>('hr');
   const [type, setType] = useState<VitalType>('hr');
   const [value1, setValue1] = useState('');
