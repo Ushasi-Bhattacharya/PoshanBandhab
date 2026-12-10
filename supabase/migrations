@@ -1,116 +1,93 @@
 
--- =========================================================
 -- POSHAN BANDHAB
--- Migration 001: User workspace and synchronisation
--- =========================================================
+-- Initial independent Supabase database
 
--- 1. Create the workspace table
-CREATE TABLE IF NOT EXISTS public.nutrition_workspaces (
-    user_id UUID PRIMARY KEY
-        REFERENCES auth.users(id) ON DELETE CASCADE,
+create extension if not exists pgcrypto;
 
-    state JSONB NOT NULL DEFAULT '{}'::jsonb,
+-- User workspace
+create table public.nutrition_workspaces (
+    user_id uuid primary key references auth.users(id)
+        on delete cascade,
 
-    revision BIGINT NOT NULL DEFAULT 1,
+    state jsonb not null default '{}'::jsonb,
 
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    revision bigint not null default 1
+        check (revision >= 1),
 
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+
+    constraint workspace_state_object
+        check (jsonb_typeof(state) = 'object')
 );
 
--- 2. Enable Row Level Security
-ALTER TABLE public.nutrition_workspaces
-ENABLE ROW LEVEL SECURITY;
+-- Enable Row Level Security
+alter table public.nutrition_workspaces
+enable row level security;
 
--- 3. Remove existing policies with these names
-DROP POLICY IF EXISTS "Users can read own workspace"
-ON public.nutrition_workspaces;
+-- Users can only access their own workspace
+create policy "Users read own workspace"
+on public.nutrition_workspaces
+for select
+to authenticated
+using (auth.uid() = user_id);
 
-DROP POLICY IF EXISTS "Users can create own workspace"
-ON public.nutrition_workspaces;
+create policy "Users create own workspace"
+on public.nutrition_workspaces
+for insert
+to authenticated
+with check (auth.uid() = user_id);
 
-DROP POLICY IF EXISTS "Users can update own workspace"
-ON public.nutrition_workspaces;
+create policy "Users update own workspace"
+on public.nutrition_workspaces
+for update
+to authenticated
+using (auth.uid() = user_id)
+with check (auth.uid() = user_id);
 
-DROP POLICY IF EXISTS "Users can delete own workspace"
-ON public.nutrition_workspaces;
+create policy "Users delete own workspace"
+on public.nutrition_workspaces
+for delete
+to authenticated
+using (auth.uid() = user_id);
 
--- 4. Users can read only their own workspace
-CREATE POLICY "Users can read own workspace"
-ON public.nutrition_workspaces
-FOR SELECT
-TO authenticated
-USING (auth.uid() = user_id);
-
--- 5. Users can create only their own workspace
-CREATE POLICY "Users can create own workspace"
-ON public.nutrition_workspaces
-FOR INSERT
-TO authenticated
-WITH CHECK (auth.uid() = user_id);
-
--- 6. Users can update only their own workspace
-CREATE POLICY "Users can update own workspace"
-ON public.nutrition_workspaces
-FOR UPDATE
-TO authenticated
-USING (auth.uid() = user_id)
-WITH CHECK (auth.uid() = user_id);
-
--- 7. Users can delete only their own workspace
-CREATE POLICY "Users can delete own workspace"
-ON public.nutrition_workspaces
-FOR DELETE
-TO authenticated
-USING (auth.uid() = user_id);
-
--- 8. Revision-controlled workspace save function
-CREATE OR REPLACE FUNCTION public.save_nutrition_workspace(
-    expected_revision BIGINT,
-    next_state JSONB
+-- Revision-controlled workspace updates
+create or replace function public.save_nutrition_workspace(
+    expected_revision bigint,
+    next_state jsonb
 )
-RETURNS TABLE(revision BIGINT)
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
-BEGIN
+returns table(revision bigint)
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+    if auth.uid() is null then
+        raise exception 'Authentication required';
+    end if;
 
-    -- Require an authenticated user
-    IF auth.uid() IS NULL THEN
-        RAISE EXCEPTION 'Authentication required';
-    END IF;
+    if next_state is null
+       or jsonb_typeof(next_state) <> 'object' then
+        raise exception 'Invalid workspace state';
+    end if;
 
-    -- Require a JSON object
-    IF jsonb_typeof(next_state) <> 'object' THEN
-        RAISE EXCEPTION 'Workspace state must be a JSON object';
-    END IF;
-
-    -- Update only the authenticated user's workspace
-    RETURN QUERY
-    UPDATE public.nutrition_workspaces AS w
-    SET
+    return query
+    update public.nutrition_workspaces as w
+    set
         state = next_state,
         revision = w.revision + 1,
-        updated_at = NOW()
-    WHERE
+        updated_at = now()
+    where
         w.user_id = auth.uid()
-        AND w.revision = expected_revision
-    RETURNING w.revision;
-
-END;
+        and w.revision = expected_revision
+    returning w.revision;
+end;
 $$;
 
--- 9. Restrict function execution permissions
-REVOKE ALL ON FUNCTION
-public.save_nutrition_workspace(BIGINT, JSONB)
-FROM PUBLIC, anon;
+revoke all on function public.save_nutrition_workspace(
+    bigint, jsonb
+) from public, anon;
 
-GRANT EXECUTE ON FUNCTION
-public.save_nutrition_workspace(BIGINT, JSONB)
-TO authenticated;
-
--- 10. Grant table permissions to authenticated users
-GRANT SELECT, INSERT, UPDATE, DELETE
-ON public.nutrition_workspaces
-TO authenticated;
+grant execute on function public.save_nutrition_workspace(
+    bigint, jsonb
+) to authenticated;
