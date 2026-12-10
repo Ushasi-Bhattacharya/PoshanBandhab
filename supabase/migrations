@@ -1,11 +1,10 @@
-
--- POSHAN BANDHAB
--- Initial independent Supabase database
+_- Independent Supabase database schema
 
 create extension if not exists pgcrypto;
 
--- User workspace
-create table public.nutrition_workspaces (
+-- 1. PRIVATE USER WORKSPACE
+
+create table if not exists public.nutrition_workspaces (
     user_id uuid primary key references auth.users(id)
         on delete cascade,
 
@@ -21,37 +20,42 @@ create table public.nutrition_workspaces (
         check (jsonb_typeof(state) = 'object')
 );
 
--- Enable Row Level Security
 alter table public.nutrition_workspaces
 enable row level security;
 
--- Users can only access their own workspace
+drop policy if exists "Users read own workspace"
+on public.nutrition_workspaces;
+
 create policy "Users read own workspace"
 on public.nutrition_workspaces
-for select
-to authenticated
+for select to authenticated
 using (auth.uid() = user_id);
+
+drop policy if exists "Users create own workspace"
+on public.nutrition_workspaces;
 
 create policy "Users create own workspace"
 on public.nutrition_workspaces
-for insert
-to authenticated
+for insert to authenticated
 with check (auth.uid() = user_id);
+
+drop policy if exists "Users update own workspace"
+on public.nutrition_workspaces;
 
 create policy "Users update own workspace"
 on public.nutrition_workspaces
-for update
-to authenticated
+for update to authenticated
 using (auth.uid() = user_id)
 with check (auth.uid() = user_id);
 
+drop policy if exists "Users delete own workspace"
+on public.nutrition_workspaces;
+
 create policy "Users delete own workspace"
 on public.nutrition_workspaces
-for delete
-to authenticated
+for delete to authenticated
 using (auth.uid() = user_id);
 
--- Revision-controlled workspace updates
 create or replace function public.save_nutrition_workspace(
     expected_revision bigint,
     next_state jsonb
@@ -91,3 +95,197 @@ revoke all on function public.save_nutrition_workspace(
 grant execute on function public.save_nutrition_workspace(
     bigint, jsonb
 ) to authenticated;
+
+-- ============================================================
+-- 2. AI-GENERATED AND ADAPTED RECIPES
+-- ============================================================
+
+create table if not exists public.intelligent_recipes (
+    id uuid primary key default gen_random_uuid(),
+
+    user_id uuid not null references auth.users(id)
+        on delete cascade,
+
+    recipe jsonb not null,
+
+    created_at timestamptz not null default now(),
+
+    constraint intelligent_recipe_object
+        check (jsonb_typeof(recipe) = 'object')
+);
+
+create index if not exists intelligent_recipes_user_created_idx
+on public.intelligent_recipes(user_id, created_at desc);
+
+alter table public.intelligent_recipes
+enable row level security;
+
+drop policy if exists "Users read own intelligent recipes"
+on public.intelligent_recipes;
+
+create policy "Users read own intelligent recipes"
+on public.intelligent_recipes
+for select to authenticated
+using (auth.uid() = user_id);
+
+grant select on public.intelligent_recipes to authenticated;
+
+-- Edge Functions use the service role for recipe creation.
+-- The service role bypasses RLS; users cannot insert recipes directly.
+
+-- 3. VITAL READINGS
+
+create table if not exists public.vital_readings (
+    id uuid primary key default gen_random_uuid(),
+
+    user_id uuid not null references auth.users(id)
+        on delete cascade,
+
+    type text not null
+        check (type in ('hr', 'bp', 'glu', 'wt', 'spo2', 'temp')),
+
+    v1 numeric not null,
+    v2 numeric,
+
+    recorded_at timestamptz not null default now(),
+
+    source text not null default 'manual'
+        check (
+            source in (
+                'manual',
+                'heart-rate-strap',
+                'poshan-device',
+                'usb'
+            )
+        ),
+
+    created_at timestamptz not null default now()
+);
+
+create index if not exists vital_readings_user_recorded_idx
+on public.vital_readings(user_id, recorded_at desc);
+
+alter table public.vital_readings
+enable row level security;
+
+drop policy if exists "Users read own vital readings"
+on public.vital_readings;
+
+create policy "Users read own vital readings"
+on public.vital_readings
+for select to authenticated
+using (auth.uid() = user_id);
+
+drop policy if exists "Users insert own vital readings"
+on public.vital_readings;
+
+create policy "Users insert own vital readings"
+on public.vital_readings
+for insert to authenticated
+with check (auth.uid() = user_id);
+
+drop policy if exists "Users delete own vital readings"
+on public.vital_readings;
+
+create policy "Users delete own vital readings"
+on public.vital_readings
+for delete to authenticated
+using (auth.uid() = user_id);
+
+grant select, insert, delete
+on public.vital_readings to authenticated;
+
+-- ============================================================
+-- 4. RECIPE PLATING IMAGE METADATA
+-- ============================================================
+
+create table if not exists public.recipe_plating_images (
+    id uuid primary key default gen_random_uuid(),
+
+    user_id uuid not null references auth.users(id)
+        on delete cascade,
+
+    recipe_id text not null,
+
+    storage_path text not null,
+
+    instructions text not null,
+
+    created_at timestamptz not null default now()
+);
+
+create index if not exists recipe_plating_user_created_idx
+on public.recipe_plating_images(user_id, created_at desc);
+
+alter table public.recipe_plating_images
+enable row level security;
+
+drop policy if exists "Users read own plating images"
+on public.recipe_plating_images;
+
+create policy "Users read own plating images"
+on public.recipe_plating_images
+for select to authenticated
+using (auth.uid() = user_id);
+
+grant select on public.recipe_plating_images to authenticated;
+
+-- Edge Functions create image metadata using the service role.
+
+-- ============================================================
+-- 5. PRIVATE RECIPE IMAGE STORAGE
+-- ============================================================
+
+insert into storage.buckets (
+    id,
+    name,
+    public,
+    file_size_limit,
+    allowed_mime_types
+)
+values (
+    'recipe-plating',
+    'recipe-plating',
+    false,
+    10485760,
+    array['image/png', 'image/jpeg', 'image/webp']
+)
+on conflict (id)
+do update set
+    public = false,
+    file_size_limit = 10485760,
+    allowed_mime_types =
+        array['image/png', 'image/jpeg', 'image/webp'];
+
+drop policy if exists "Users read own plating files"
+on storage.objects;
+
+create policy "Users read own plating files"
+on storage.objects
+for select to authenticated
+using (
+    bucket_id = 'recipe-plating'
+    and (storage.foldername(name))[1] = auth.uid()::text
+);
+
+drop policy if exists "Users upload own plating files"
+on storage.objects;
+
+create policy "Users upload own plating files"
+on storage.objects
+for insert to authenticated
+with check (
+    bucket_id = 'recipe-plating'
+    and (storage.foldername(name))[1] = auth.uid()::text
+);
+
+drop policy if exists "Users delete own plating files"
+on storage.objects;
+
+create policy "Users delete own plating files"
+on storage.objects
+for delete to authenticated
+using (
+    bucket_id = 'recipe-plating'
+    and (storage.foldername(name))[1] = auth.uid()::text
+);
