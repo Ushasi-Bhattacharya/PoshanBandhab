@@ -762,48 +762,11 @@ export default function Vitals() {
             USB device
           </button>
 
-          {connected !== 'none' && (
-            <button
-              className="btn-secondary"
-            >= 0) { parseDeviceLine(buffer.slice(0, newline), 'usb'); buffer = buffer.slice(newline + 1); newline = buffer.indexOf('\n'); }
-      }
-    } catch (error: any) { setStatus(`USB connection failed: ${error?.message || 'unknown error'}`); }
-    finally { usbActive.current = false; try { usbReader.current?.releaseLock(); } catch {} try { await usbPort.current?.close(); } catch {} usbReader.current = null; usbPort.current = null; setConnected('none'); setLive(emptyLive); }
-  }
-  async function disconnect() {
-    if (connected === 'usb') { usbActive.current = false; try { await usbReader.current?.cancel(); } catch {} return; }
-    try { if (bluetoothDevice.current?.gatt?.connected) bluetoothDevice.current.gatt.disconnect(); } catch {}
-    setConnected('none'); setLive(emptyLive); setStatus('Device disconnected.');
-  }
-  function saveLive() {
-    let count = 0, now = Date.now();
-    if (live.hr !== null) { addReading('hr', live.hr, null, now, connected === 'strap' ? 'heart-rate-strap' : connected === 'usb' ? 'usb' : 'poshan-device'); count++; }
-    if (live.spo2 !== null) { addReading('spo2', live.spo2, null, now, connected === 'usb' ? 'usb' : 'poshan-device'); count++; }
-    if (live.temp !== null) { addReading('temp', live.temp, null, now, connected === 'usb' ? 'usb' : 'poshan-device'); count++; }
-    if (!count) { toast.error('There are no live values to save yet.'); return; }
-    toast.success(`${count} live reading${count === 1 ? '' : 's'} saved.`);
-  }
-
-  return <div className="space-y-6">
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><p className="eyebrow mb-2">Your health records</p><h1 className="text-2xl font-bold tracking-tight md:text-[28px]">My Vitals</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Record measurements, review your history and observe changes over time.</p></div>
-      <span className="chip"><Activity size={14}/> Personal tracking</span>
-    </div>
-    <div className="rounded-2xl border border-amber-300/60 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
-      <div className="flex items-center gap-2 font-semibold"><Info size={17}/> Important information</div>
-      <p className="mt-1 leading-relaxed">This tool stores measurements for personal reference. It does not diagnose conditions, determine whether a reading is safe, or provide treatment or dietary advice. Consumer sensors can be inaccurate; use an appropriate validated device and discuss concerns with a qualified healthcare professional. If you feel seriously unwell, tell a trusted adult and seek medical help promptly.</p>
-    </div>
-
-    <section className="panel p-5">
-      <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="section-title">Live readings</h2><p className="mt-1 text-xs text-muted-foreground">Connect a compatible sensor to display measurements.</p></div><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${connected === 'none' ? 'bg-muted text-muted-foreground' : 'bg-secondary text-primary'}`}>{connected === 'none' ? 'Not connected' : 'Connected'}</span></div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[{ label: 'Heart rate', value: live.hr, unit: 'bpm' }, { label: 'SpO₂', value: live.spo2, unit: '%' }, { label: 'Skin temperature', value: live.temp, unit: '°C' }].map(item => <div key={item.label} className="rounded-xl border bg-background p-4"><p className="text-xs text-muted-foreground">{item.label}</p><p className="mt-2 font-display text-3xl font-bold tabular-nums">{item.value ?? '—'} <span className="text-sm font-normal text-muted-foreground">{item.unit}</span></p></div>)}
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button className="btn-primary" type="button" onClick={connectHeartRate} disabled={connected !== 'none'}><Bluetooth size={16}/> Heart-rate strap</button>
-        <button className="btn-secondary" type="button" onClick={connectPoshanBluetooth} disabled={connected !== 'none'}><Wifi size={16}/> Poshan Bluetooth</button>
-        <button className="btn-secondary" type="button" onClick={connectUsb} disabled={connected !== 'none'}><Cable size={16}/> USB device</button>
-        {connected !== 'none' && <button className="btn-secondary" type="button" onClick={disconnect}><Unplug size={16}/> Disconnect</button>}
+            {connected !== 'none' && (
+            <button className="btn-secondary" type="button" onClick={disconnect}>
+              <Unplug size={16} /> Disconnect
+            </button>
+          )}
         <button className="btn-secondary" type="button" onClick={saveLive}><Save size={16}/> Save live values</button>
       </div>
       <p className="mt-3 text-xs text-muted-foreground" role="status">{status}</p>
@@ -837,8 +800,9 @@ export default function Vitals() {
 
     <section className="panel p-5">
       <div className="mb-3 flex items-center justify-between"><div><h2 className="section-title">Reading history</h2><p className="mt-1 text-xs text-muted-foreground">Showing up to 50 most recent records.</p></div><span className="chip">{readings.length} total</span></div>
-      {history.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">Nothing recorded yet. Add your first reading above.</p> : <ul className="divide-y divide-border">{history.map(r => <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-sm font-semibold">{DEFINITIONS[r.type].name}: {fmt(r)} {DEFINITIONS[r.type].unit}</p><p className="mt-1 text-xs text-muted-foreground">{formatDate(r.t)} · {r.source === 'manual' ? 'Manual entry' : r.source === 'heart-rate-strap' ? 'Heart-rate strap' : r.source === 'usb' ? 'USB sensor' : 'Poshan device'}</p></div><button className="btn-secondary min-h-9 px-3 py-1.5 text-xs" type="button" onClick={() => setReadings(prev => prev.filter(x => x.id !== r.id))} aria-label={`Delete ${DEFINITIONS[r.type].name} reading`}><Trash2 size={14}/> Delete</button></li>)}</ul>}
-      <p className="mt-3 text-xs text-muted-foreground">Records are stored locally in this browser on this device. They are not automatically uploaded to your POSHAN BANDHAB cloud account or shared with NutriBuddy.</p>
+      {history.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">Nothing recorded yet. Add your first reading above.</p> : <ul className="divide-y divide-border">{history.map(r => <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-sm font-semibold">{DEFINITIONS[r.type].name}: {fmt(r)} {DEFINITIONS[r.type].unit}</p><p className="mt-1 text-xs text-muted-foreground">{formatDate(r.t)} · {r.source === 'manual' ? 'Manual entry' : r.source === 'heart-rate-strap' ? 'Heart-rate strap' : r.source === 'usb' ? 'USB sensor' : 'Poshan device'}</p></div><button className="btn-secondary min-h-9 px-3 py-1.5 text-xs" type="button" onClick={() => void removeReading(r)} aria-label={`Delete ${DEFINITIONS[r.type].name} reading`}><Trash2 size={14}/> Delete</button></li>)}</ul>}
+      <p className="mt-3 text-xs text-muted-foreground">{!cloudReady ? 'Checking cloud storage availability.' : cloudAvailable ? 'Cloud storage is available. New readings are saved to your account when successful, with a local browser copy as fallback. Existing local-only readings are not automatically uploaded.' : 'Cloud storage is unavailable. Readings remain stored locally in this browser.'}</p>
     </section>
-  </div>;
+  </div>
+  );
 }
