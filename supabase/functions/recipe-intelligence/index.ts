@@ -1,5 +1,6 @@
 
 import { context } from '../_shared/auth.ts';
+
 import {
   json,
   corsHeaders,
@@ -13,7 +14,12 @@ import {
 
 import { generate } from '../_shared/intelligence.ts';
 import { buddyIntent } from '../_shared/buddyIntent.ts';
-import { spoon } from '../_shared/provider.ts';
+
+import {
+  spoon,
+  configured,
+} from '../_shared/provider.ts';
+
 import { validateRecipe } from '../_shared/dietary.ts';
 
 import type { Recipe } from '../_shared/model.ts';
@@ -60,7 +66,10 @@ Deno.serve(async req => {
         const { data, error } = await db
           .from('intelligent_recipes')
           .select('recipe')
-          .eq('id', (body.recipeId || '').replace('ai-', ''))
+          .eq(
+            'id',
+            (body.recipeId || '').replace('ai-', '')
+          )
           .eq('user_id', user.id)
           .maybeSingle();
 
@@ -88,15 +97,26 @@ Deno.serve(async req => {
       }
     }
 
-    // NutriBuddy first attempts a real recipe search.
-    if (body.mode === 'buddy') {
-      const intent = await buddyIntent(body.request, state);
-      const found = await discover(intent, state.profile);
+    // NutriBuddy: search Spoonacular when configured.
+    // If it is not configured, Gemini can still generate
+    // an original recipe using the user's saved context.
+    if (body.mode === 'buddy' && configured()) {
+      const intent = await buddyIntent(
+        body.request,
+        state
+      );
+
+      const found = await discover(
+        intent,
+        state.profile
+      );
+
       const candidate = found.recipes[0];
 
       if (candidate) {
         return json({
           recipe: candidate,
+
           message:
             `Retrieved from Spoonacular and checked against ` +
             `your saved exclusions. Ready in ${candidate.minutes} ` +
@@ -109,6 +129,7 @@ Deno.serve(async req => {
               )
             ).length} ingredient names match your kitchen. ` +
             'Review quantities and product labels before cooking.',
+
           mode: 'retrieved',
         });
       }
@@ -122,7 +143,11 @@ Deno.serve(async req => {
       suggestions
     );
 
-    const check = validateRecipe(recipe, state.profile);
+    // Final server-side dietary validation.
+    const check = validateRecipe(
+      recipe,
+      state.profile
+    );
 
     if (!check.allowed) {
       throw new AppError(
@@ -131,6 +156,7 @@ Deno.serve(async req => {
       );
     }
 
+    // Save the AI recipe privately.
     const { error } = await db
       .from('intelligent_recipes')
       .insert({
@@ -148,9 +174,11 @@ Deno.serve(async req => {
 
     return json({
       recipe,
+
       message:
         'AI recipe created and ingredient-checked. It is untested; ' +
         'review labels, cooking instructions and nutritional provenance.',
+
       mode: recipe.source,
     });
 
